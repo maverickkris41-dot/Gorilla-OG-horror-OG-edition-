@@ -1,0 +1,1591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gorilla Tag Horror Game</title>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  overflow: hidden;
+  font-family: 'Courier New', monospace;
+  background: #000;
+}
+
+#gameCanvas {
+  display: block;
+  cursor: none;
+}
+
+#ui {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  color: white;
+}
+
+#intro {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  background: rgba(0,0,0,0.9);
+  padding: 40px;
+  border: 3px solid #ff0000;
+  animation: fadeOut 5s forwards;
+}
+
+@keyframes fadeOut {
+  0%, 80% { opacity: 1; }
+  100% { opacity: 0; pointer-events: none; }
+}
+
+#intro h1 {
+  font-size: 36px;
+  color: #ff0000;
+  margin-bottom: 10px;
+}
+
+#intro p {
+  font-size: 18px;
+  color: #fff;
+}
+
+#controls {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  background: rgba(0,0,0,0.7);
+  padding: 15px;
+  border: 2px solid #444;
+  font-size: 14px;
+}
+
+#controls div {
+  margin: 5px 0;
+}
+
+#location {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 24px;
+  color: #00ff00;
+  text-shadow: 0 0 10px #00ff00;
+  background: rgba(0,0,0,0.7);
+  padding: 10px 20px;
+  border-radius: 5px;
+}
+
+#safeZone {
+  position: absolute;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 20px;
+  color: #00ff00;
+  text-shadow: 0 0 10px #00ff00;
+  display: none;
+}
+
+#warning {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 48px;
+  color: #ff0000;
+  text-shadow: 0 0 20px #ff0000;
+  display: none;
+  animation: pulse 0.5s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  50% { opacity: 0.5; transform: translate(-50%, -50%) scale(1.1); }
+}
+
+#jumpscare {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  display: none;
+  z-index: 1000;
+}
+
+#jumpscareImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+#gameOver {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  display: none;
+  z-index: 1001;
+}
+
+#gameOver h1 {
+  font-size: 72px;
+  color: #ff0000;
+  text-shadow: 0 0 30px #ff0000;
+  margin-bottom: 20px;
+}
+
+#countdown {
+  font-size: 48px;
+  color: #fff;
+}
+
+.vignette {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  box-shadow: inset 0 0 200px rgba(0,0,0,0.9);
+}
+
+.joystick-container {
+  position: absolute;
+  bottom: 100px;
+  width: 150px;
+  height: 150px;
+  pointer-events: all;
+}
+
+#leftJoystick {
+  left: 50px;
+}
+
+#rightJoystick {
+  right: 50px;
+}
+
+.joystick-base {
+  width: 100%;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.1);
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  position: relative;
+}
+
+.joystick-stick {
+  width: 60px;
+  height: 60px;
+  background: rgba(0, 255, 0, 0.6);
+  border: 2px solid rgba(0, 255, 0, 0.8);
+  border-radius: 50%;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  transition: all 0.1s;
+  box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+}
+
+.joystick-label {
+  position: absolute;
+  top: -30px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #fff;
+  font-size: 14px;
+  font-weight: bold;
+  text-shadow: 0 0 5px #000;
+}
+
+#jumpButton {
+  position: absolute;
+  bottom: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 80px;
+  height: 80px;
+  background: rgba(255, 255, 0, 0.6);
+  border: 3px solid rgba(255, 255, 0, 0.8);
+  border-radius: 50%;
+  pointer-events: all;
+  color: #fff;
+  font-size: 14px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-shadow: 0 0 5px #000;
+  cursor: pointer;
+  box-shadow: 0 0 20px rgba(255, 255, 0, 0.5);
+}
+
+#jumpButton:active {
+  background: rgba(255, 255, 0, 0.9);
+  transform: translateX(-50%) scale(0.95);
+}
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<div id="ui">
+  <div id="intro">
+    <h1>GORILLA HORROR</h1>
+    <p>Made with Claude</p>
+  </div>
+  
+  <div id="location">STUMP - SAFE ZONE</div>
+  <div id="safeZone">✓ SAFE ZONE</div>
+  <div id="warning">!!! ENTITY SPOTTED YOU !!!</div>
+  
+  <div id="standingTimer" style="position: absolute; top: 100px; left: 50%; transform: translateX(-50%); font-size: 32px; color: #ff0000; text-shadow: 0 0 10px #ff0000; display: none; font-weight: bold;">
+    DON'T STAND STILL! <span id="timerValue">10</span>s
+  </div>
+  
+  <div id="controls">
+    <div><strong>CONTROLS:</strong></div>
+    <div>WASD - Move Left/Right Hand</div>
+    <div>Mouse - Look Around</div>
+    <div>SPACE - Jump</div>
+    <div>Click Portals - Change Maps</div>
+  </div>
+  
+  <!-- Touch Controls -->
+  <div class="joystick-container" id="leftJoystick">
+    <div class="joystick-label">LEFT HAND</div>
+    <div class="joystick-base">
+      <div class="joystick-stick" id="leftStick"></div>
+    </div>
+  </div>
+  
+  <div class="joystick-container" id="rightJoystick">
+    <div class="joystick-label">RIGHT HAND</div>
+    <div class="joystick-base">
+      <div class="joystick-stick" id="rightStick"></div>
+    </div>
+  </div>
+  
+  <div id="jumpButton">JUMP</div>
+  
+  <div class="vignette"></div>
+</div>
+
+<div id="jumpscare">
+  <canvas id="jumpscareImg"></canvas>
+</div>
+
+<div id="gameOver">
+  <h1>YOU WERE CAUGHT</h1>
+  <div id="countdown">3</div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const jumpscareCanvas = document.getElementById('jumpscareImg');
+const jumpscareCtx = jumpscareCanvas.getContext('2d');
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+jumpscareCanvas.width = window.innerWidth;
+jumpscareCanvas.height = window.innerHeight;
+
+// Audio setup
+const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+let ambientSound = null;
+
+function playTone(frequency, duration, type = 'sine', volume = 0.1) {
+  const oscillator = audioContext.createOscillator();
+  const gainNode = audioContext.createGain();
+  
+  oscillator.connect(gainNode);
+  gainNode.connect(audioContext.destination);
+  
+  oscillator.frequency.value = frequency;
+  oscillator.type = type;
+  
+  gainNode.gain.setValueAtTime(volume, audioContext.currentTime);
+  gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+  
+  oscillator.start(audioContext.currentTime);
+  oscillator.stop(audioContext.currentTime + duration);
+}
+
+function playCreepyAmbient() {
+  if (ambientSound) return;
+  
+  function randomCreepy() {
+    const freq = Math.random() * 200 + 50;
+    playTone(freq, 2 + Math.random() * 3, 'sawtooth', 0.05); // Much quieter
+  }
+  
+  ambientSound = setInterval(randomCreepy, 3000 + Math.random() * 4000);
+  setTimeout(randomCreepy, 2000); // Delay first sound
+}
+
+function playScream() {
+  // LOUD blast when entity spots you
+  for (let i = 0; i < 8; i++) {
+    setTimeout(() => {
+      playTone(600 + Math.random() * 600, 0.4, 'square', 0.5); // MUCH LOUDER
+      playTone(200 + Math.random() * 300, 0.3, 'sawtooth', 0.4);
+    }, i * 80);
+  }
+}
+
+function playJumpscareSound() {
+  // Extremely loud and terrifying
+  for (let i = 0; i < 30; i++) {
+    setTimeout(() => {
+      playTone(150 + Math.random() * 1200, 0.15, 'square', 0.6);
+      if (i % 3 === 0) {
+        playTone(50 + Math.random() * 100, 0.2, 'sawtooth', 0.5);
+      }
+    }, i * 40);
+  }
+}
+
+function playCreepyAmbient() {
+  if (ambientSound) return;
+  
+  function randomCreepy() {
+    const freq = Math.random() * 200 + 50;
+    playTone(freq, 2 + Math.random() * 3, 'sawtooth');
+  }
+  
+  ambientSound = setInterval(randomCreepy, 3000 + Math.random() * 4000);
+  randomCreepy();
+}
+
+function playScream() {
+  for (let i = 0; i < 5; i++) {
+    setTimeout(() => {
+      playTone(800 + Math.random() * 400, 0.3, 'square');
+    }, i * 100);
+  }
+}
+
+function playJumpscareSound() {
+  for (let i = 0; i < 20; i++) {
+    setTimeout(() => {
+      playTone(200 + Math.random() * 1000, 0.1, 'square');
+    }, i * 50);
+  }
+}
+
+// Game state
+const game = {
+  playerX: 400,
+  playerY: 300,
+  playerZ: 0,
+  angle: 0,
+  verticalAngle: 0,
+  velocity: { x: 0, y: 0 },
+  isJumping: false,
+  currentMap: 'stump',
+  inSafeZone: true,
+  helmetLight: true,
+  leftArmX: 0,
+  leftArmY: 0,
+  rightArmX: 0,
+  rightArmY: 0,
+  caught: false,
+  lastMoveTime: Date.now(),
+  standingStillTimer: 10,
+  stalkerActive: false,
+  stalkerProgress: 0
+};
+
+const keys = {};
+let mouseX = 0;
+let mouseY = 0;
+
+// Joystick state
+const joysticks = {
+  left: { active: false, x: 0, y: 0, touchId: null },
+  right: { active: false, x: 0, y: 0, touchId: null }
+};
+
+// Maps
+const maps = {
+  stump: {
+    name: 'STUMP',
+    safe: true,
+    walls: [
+      { x: 100, y: 100, width: 1200, height: 20 },
+      { x: 100, y: 100, width: 20, height: 800 },
+      { x: 100, y: 880, width: 1200, height: 20 },
+      { x: 1280, y: 100, width: 20, height: 800 },
+    ],
+    portals: [
+      { x: 400, y: 200, radius: 30, color: '#ff00ff', target: 'forest' },
+      { x: 800, y: 300, radius: 30, color: '#00ffff', target: 'caves' },
+      { x: 300, y: 600, radius: 30, color: '#ffff00', target: 'basement' },
+      { x: 900, y: 600, radius: 30, color: '#ff8800', target: 'asylum' },
+      { x: 600, y: 400, radius: 30, color: '#ff0000', target: 'ritual' },
+      { x: 1100, y: 200, radius: 30, color: '#00ff00', target: 'volcano' },
+      { x: 1100, y: 700, radius: 30, color: '#8800ff', target: 'frozen' },
+      { x: 200, y: 200, radius: 25, color: '#ffffff', target: 'credits' },
+    ],
+    entities: [],
+    bloodSplatters: []
+  },
+  forest: {
+    name: 'DARK FOREST',
+    safe: false,
+    walls: [
+      { x: 50, y: 50, width: 1800, height: 20 },
+      { x: 50, y: 50, width: 20, height: 1200 },
+      { x: 50, y: 1230, width: 1800, height: 20 },
+      { x: 1830, y: 50, width: 20, height: 1200 },
+      { x: 300, y: 200, width: 150, height: 200 },
+      { x: 700, y: 400, width: 200, height: 150 },
+      { x: 1200, y: 300, width: 180, height: 250 },
+      { x: 500, y: 800, width: 220, height: 180 },
+      { x: 1400, y: 700, width: 200, height: 200 },
+      { x: 900, y: 1000, width: 250, height: 150 },
+    ],
+    portals: [
+      { x: 150, y: 150, radius: 30, color: '#00ff00', target: 'stump' },
+    ],
+    entities: [
+      { x: 1000, y: 600, state: 'idle', detectionRange: 200, chaseSpeed: 2, longArms: true },
+      { x: 500, y: 900, state: 'idle', detectionRange: 250, chaseSpeed: 1.5, longArms: false },
+      { x: 1500, y: 400, state: 'idle', detectionRange: 220, chaseSpeed: 2.2, longArms: true },
+    ],
+    bloodSplatters: [
+      { x: 250, y: 300, size: 25, splats: 8 },
+      { x: 600, y: 650, size: 18, splats: 6 },
+      { x: 1100, y: 500, size: 30, splats: 10 },
+      { x: 400, y: 1000, size: 20, splats: 7 },
+      { x: 1600, y: 800, size: 22, splats: 9 },
+      { x: 800, y: 250, size: 28, splats: 11 },
+    ]
+  },
+  caves: {
+    name: 'HAUNTED CAVES',
+    safe: false,
+    walls: [
+      { x: 0, y: 0, width: 2000, height: 20 },
+      { x: 0, y: 0, width: 20, height: 1400 },
+      { x: 0, y: 1380, width: 2000, height: 20 },
+      { x: 1980, y: 0, width: 20, height: 1400 },
+      { x: 400, y: 200, width: 250, height: 120 },
+      { x: 900, y: 500, width: 200, height: 200 },
+      { x: 300, y: 800, width: 180, height: 220 },
+      { x: 1300, y: 350, width: 220, height: 180 },
+      { x: 700, y: 1000, width: 300, height: 150 },
+      { x: 1600, y: 700, width: 200, height: 250 },
+    ],
+    portals: [
+      { x: 150, y: 1200, radius: 30, color: '#00ff00', target: 'stump' },
+      { x: 1800, y: 200, radius: 30, color: '#ff00ff', target: 'basement' },
+    ],
+    entities: [
+      { x: 800, y: 600, state: 'idle', detectionRange: 300, chaseSpeed: 2.5, longArms: false },
+      { x: 1400, y: 400, state: 'idle', detectionRange: 180, chaseSpeed: 3, longArms: true },
+      { x: 600, y: 1100, state: 'idle', detectionRange: 220, chaseSpeed: 2, longArms: true },
+      { x: 300, y: 400, state: 'idle', detectionRange: 250, chaseSpeed: 2.3, longArms: false },
+    ],
+    bloodSplatters: [
+      { x: 350, y: 450, size: 28, splats: 12 },
+      { x: 800, y: 300, size: 20, splats: 8 },
+      { x: 1200, y: 650, size: 35, splats: 15 },
+      { x: 200, y: 900, size: 18, splats: 6 },
+      { x: 1100, y: 1100, size: 25, splats: 10 },
+      { x: 550, y: 550, size: 22, splats: 9 },
+      { x: 1650, y: 500, size: 30, splats: 11 },
+    ]
+  },
+  basement: {
+    name: 'ABANDONED BASEMENT',
+    safe: false,
+    walls: [
+      { x: 50, y: 50, width: 1700, height: 20 },
+      { x: 50, y: 50, width: 20, height: 1300 },
+      { x: 50, y: 1330, width: 1700, height: 20 },
+      { x: 1730, y: 50, width: 20, height: 1300 },
+      { x: 350, y: 300, width: 120, height: 300 },
+      { x: 700, y: 250, width: 280, height: 100 },
+      { x: 1200, y: 600, width: 180, height: 250 },
+      { x: 250, y: 900, width: 250, height: 150 },
+      { x: 900, y: 1000, width: 200, height: 200 },
+      { x: 1450, y: 300, width: 150, height: 400 },
+    ],
+    portals: [
+      { x: 150, y: 150, radius: 30, color: '#00ff00', target: 'stump' },
+      { x: 1600, y: 1200, radius: 30, color: '#ffff00', target: 'asylum' },
+    ],
+    entities: [
+      { x: 600, y: 500, state: 'idle', detectionRange: 280, chaseSpeed: 3, longArms: true },
+      { x: 1100, y: 800, state: 'idle', detectionRange: 200, chaseSpeed: 2.8, longArms: false },
+      { x: 350, y: 1100, state: 'idle', detectionRange: 250, chaseSpeed: 2.5, longArms: true },
+      { x: 1400, y: 500, state: 'idle', detectionRange: 220, chaseSpeed: 3.2, longArms: true },
+      { x: 800, y: 350, state: 'idle', detectionRange: 260, chaseSpeed: 2.7, longArms: false },
+    ],
+    bloodSplatters: [
+      { x: 280, y: 400, size: 32, splats: 14 },
+      { x: 650, y: 700, size: 25, splats: 10 },
+      { x: 1050, y: 450, size: 28, splats: 11 },
+      { x: 450, y: 1050, size: 30, splats: 13 },
+      { x: 1000, y: 300, size: 22, splats: 9 },
+      { x: 1550, y: 850, size: 26, splats: 12 },
+    ]
+  },
+  asylum: {
+    name: 'GORILLA ASYLUM',
+    safe: false,
+    walls: [
+      { x: 0, y: 0, width: 1900, height: 20 },
+      { x: 0, y: 0, width: 20, height: 1350 },
+      { x: 0, y: 1330, width: 1900, height: 20 },
+      { x: 1880, y: 0, width: 20, height: 1350 },
+      { x: 300, y: 180, width: 100, height: 450 },
+      { x: 600, y: 400, width: 300, height: 120 },
+      { x: 1100, y: 250, width: 150, height: 300 },
+      { x: 250, y: 800, width: 380, height: 120 },
+      { x: 950, y: 900, width: 250, height: 200 },
+      { x: 1450, y: 650, width: 200, height: 280 },
+    ],
+    portals: [
+      { x: 150, y: 1250, radius: 30, color: '#00ff00', target: 'stump' },
+      { x: 1750, y: 150, radius: 30, color: '#ff0000', target: 'ritual' },
+    ],
+    entities: [
+      { x: 500, y: 350, state: 'idle', detectionRange: 320, chaseSpeed: 3.5, longArms: true },
+      { x: 850, y: 650, state: 'idle', detectionRange: 260, chaseSpeed: 3, longArms: false },
+      { x: 1300, y: 500, state: 'idle', detectionRange: 290, chaseSpeed: 3.3, longArms: true },
+      { x: 400, y: 1050, state: 'idle', detectionRange: 240, chaseSpeed: 2.8, longArms: false },
+      { x: 1600, y: 850, state: 'idle', detectionRange: 270, chaseSpeed: 3.2, longArms: true },
+      { x: 750, y: 280, state: 'idle', detectionRange: 300, chaseSpeed: 3.4, longArms: true },
+    ],
+    bloodSplatters: [
+      { x: 450, y: 300, size: 35, splats: 16 },
+      { x: 850, y: 550, size: 30, splats: 14 },
+      { x: 250, y: 500, size: 28, splats: 12 },
+      { x: 1100, y: 700, size: 32, splats: 15 },
+      { x: 650, y: 1000, size: 26, splats: 11 },
+      { x: 1400, y: 400, size: 29, splats: 13 },
+      { x: 350, y: 900, size: 24, splats: 10 },
+    ]
+  },
+  ritual: {
+    name: 'RITUAL CHAMBER',
+    safe: false,
+    walls: [
+      { x: 50, y: 50, width: 1750, height: 20 },
+      { x: 50, y: 50, width: 20, height: 1250 },
+      { x: 50, y: 1280, width: 1750, height: 20 },
+      { x: 1780, y: 50, width: 20, height: 1250 },
+      { x: 450, y: 300, width: 220, height: 220 },
+      { x: 850, y: 550, width: 260, height: 150 },
+      { x: 300, y: 850, width: 180, height: 200 },
+      { x: 1200, y: 400, width: 250, height: 250 },
+      { x: 700, y: 1000, width: 300, height: 180 },
+    ],
+    portals: [
+      { x: 150, y: 150, radius: 30, color: '#00ff00', target: 'stump' },
+    ],
+    entities: [
+      { x: 850, y: 600, state: 'idle', detectionRange: 350, chaseSpeed: 4, longArms: true },
+      { x: 1200, y: 350, state: 'idle', detectionRange: 300, chaseSpeed: 3.8, longArms: true },
+      { x: 400, y: 700, state: 'idle', detectionRange: 280, chaseSpeed: 3.5, longArms: false },
+      { x: 1400, y: 850, state: 'idle', detectionRange: 320, chaseSpeed: 4.2, longArms: true },
+      { x: 250, y: 450, state: 'idle', detectionRange: 290, chaseSpeed: 3.7, longArms: true },
+      { x: 1000, y: 1100, state: 'idle', detectionRange: 310, chaseSpeed: 3.9, longArms: false },
+      { x: 600, y: 350, state: 'idle', detectionRange: 330, chaseSpeed: 4.1, longArms: true },
+    ],
+    bloodSplatters: [
+      { x: 600, y: 500, size: 40, splats: 18 },
+      { x: 1000, y: 400, size: 35, splats: 16 },
+      { x: 350, y: 600, size: 32, splats: 15 },
+      { x: 1300, y: 750, size: 38, splats: 17 },
+      { x: 500, y: 950, size: 30, splats: 14 },
+      { x: 900, y: 250, size: 33, splats: 15 },
+      { x: 250, y: 1050, size: 36, splats: 16 },
+      { x: 1550, y: 550, size: 34, splats: 15 },
+    ]
+  },
+  volcano: {
+    name: 'VOLCANO DEPTHS',
+    safe: false,
+    walls: [
+      { x: 30, y: 30, width: 1850, height: 20 },
+      { x: 30, y: 30, width: 20, height: 1320 },
+      { x: 30, y: 1330, width: 1850, height: 20 },
+      { x: 1860, y: 30, width: 20, height: 1320 },
+      { x: 600, y: 300, width: 260, height: 100 },
+      { x: 300, y: 600, width: 180, height: 250 },
+      { x: 1100, y: 500, width: 220, height: 180 },
+      { x: 850, y: 900, width: 300, height: 130 },
+      { x: 1450, y: 350, width: 200, height: 300 },
+      { x: 400, y: 1050, width: 250, height: 150 },
+    ],
+    portals: [
+      { x: 150, y: 150, radius: 30, color: '#00ff00', target: 'stump' },
+    ],
+    entities: [
+      { x: 750, y: 500, state: 'idle', detectionRange: 340, chaseSpeed: 4.5, longArms: true },
+      { x: 450, y: 750, state: 'idle', detectionRange: 320, chaseSpeed: 4, longArms: false },
+      { x: 1250, y: 400, state: 'idle', detectionRange: 360, chaseSpeed: 4.3, longArms: true },
+      { x: 950, y: 950, state: 'idle', detectionRange: 300, chaseSpeed: 3.8, longArms: true },
+      { x: 250, y: 500, state: 'idle', detectionRange: 310, chaseSpeed: 4.2, longArms: false },
+      { x: 1600, y: 750, state: 'idle', detectionRange: 330, chaseSpeed: 4.1, longArms: true },
+      { x: 650, y: 1150, state: 'idle', detectionRange: 350, chaseSpeed: 4.4, longArms: true },
+      { x: 1100, y: 250, state: 'idle', detectionRange: 320, chaseSpeed: 4, longArms: true },
+    ],
+    bloodSplatters: [
+      { x: 400, y: 400, size: 38, splats: 17 },
+      { x: 850, y: 650, size: 42, splats: 19 },
+      { x: 1450, y: 550, size: 36, splats: 16 },
+      { x: 550, y: 950, size: 40, splats: 18 },
+      { x: 1050, y: 300, size: 34, splats: 15 },
+      { x: 250, y: 850, size: 37, splats: 17 },
+      { x: 1300, y: 950, size: 39, splats: 18 },
+      { x: 700, y: 350, size: 35, splats: 16 },
+    ],
+    lavaZones: [
+      { x: 150, y: 250, width: 120, height: 120 },
+      { x: 950, y: 650, width: 100, height: 100 },
+      { x: 450, y: 450, width: 90, height: 90 },
+      { x: 1650, y: 1050, width: 130, height: 110 },
+      { x: 750, y: 150, width: 100, height: 100 },
+      { x: 1250, y: 800, width: 110, height: 110 },
+    ]
+  },
+  frozen: {
+    name: 'FROZEN WASTELAND',
+    safe: false,
+    walls: [
+      { x: 40, y: 40, width: 1820, height: 20 },
+      { x: 40, y: 40, width: 20, height: 1280 },
+      { x: 40, y: 1300, width: 1820, height: 20 },
+      { x: 1840, y: 40, width: 20, height: 1280 },
+      { x: 350, y: 280, width: 150, height: 280 },
+      { x: 750, y: 400, width: 240, height: 140 },
+      { x: 1150, y: 700, width: 200, height: 220 },
+      { x: 250, y: 850, width: 270, height: 120 },
+      { x: 1400, y: 300, width: 180, height: 350 },
+      { x: 650, y: 1050, width: 250, height: 180 },
+    ],
+    portals: [
+      { x: 150, y: 150, radius: 30, color: '#00ff00', target: 'stump' },
+    ],
+    entities: [
+      { x: 650, y: 500, state: 'idle', detectionRange: 370, chaseSpeed: 5, longArms: true },
+      { x: 1050, y: 750, state: 'idle', detectionRange: 340, chaseSpeed: 4.7, longArms: true },
+      { x: 400, y: 950, state: 'idle', detectionRange: 360, chaseSpeed: 4.8, longArms: false },
+      { x: 1450, y: 450, state: 'idle', detectionRange: 330, chaseSpeed: 4.5, longArms: true },
+      { x: 850, y: 280, state: 'idle', detectionRange: 350, chaseSpeed: 4.9, longArms: true },
+      { x: 300, y: 600, state: 'idle', detectionRange: 320, chaseSpeed: 4.6, longArms: false },
+      { x: 1300, y: 1000, state: 'idle', detectionRange: 380, chaseSpeed: 5.2, longArms: true },
+      { x: 550, y: 800, state: 'idle', detectionRange: 340, chaseSpeed: 4.8, longArms: true },
+      { x: 1650, y: 650, state: 'idle', detectionRange: 360, chaseSpeed: 5.1, longArms: true },
+    ],
+    bloodSplatters: [
+      { x: 450, y: 400, size: 40, splats: 19 },
+      { x: 900, y: 550, size: 44, splats: 20 },
+      { x: 1350, y: 350, size: 38, splats: 18 },
+      { x: 300, y: 750, size: 42, splats: 19 },
+      { x: 850, y: 950, size: 36, splats: 17 },
+      { x: 1550, y: 700, size: 41, splats: 19 },
+      { x: 250, y: 450, size: 37, splats: 17 },
+      { x: 700, y: 300, size: 39, splats: 18 },
+      { x: 1100, y: 1100, size: 43, splats: 20 },
+    ],
+    icePatches: [
+      { x: 300, y: 350, width: 150, height: 150 },
+      { x: 950, y: 500, width: 180, height: 140 },
+      { x: 600, y: 850, width: 160, height: 150 },
+      { x: 1450, y: 250, width: 140, height: 120 },
+      { x: 450, y: 1100, width: 130, height: 130 },
+    ]
+  },
+  credits: {
+    name: 'CREDITS',
+    safe: true,
+    walls: [
+      { x: 100, y: 100, width: 800, height: 20 },
+      { x: 100, y: 100, width: 20, height: 500 },
+      { x: 100, y: 580, width: 800, height: 20 },
+      { x: 880, y: 100, width: 20, height: 500 },
+    ],
+    portals: [
+      { x: 150, y: 150, radius: 30, color: '#00ff00', target: 'stump' },
+    ],
+    entities: [],
+    bloodSplatters: []
+  }
+};
+
+// Input handlers
+window.addEventListener('keydown', (e) => {
+  keys[e.key.toLowerCase()] = true;
+  if (e.key === ' ' && !game.isJumping) {
+    game.isJumping = true;
+    game.playerZ = 5;
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  keys[e.key.toLowerCase()] = false;
+});
+
+window.addEventListener('mousemove', (e) => {
+  mouseX = e.clientX;
+  mouseY = e.clientY;
+  game.angle += e.movementX * 0.003;
+  game.verticalAngle = Math.max(-Math.PI/3, Math.min(Math.PI/3, game.verticalAngle - e.movementY * 0.003));
+});
+
+canvas.addEventListener('click', () => {
+  canvas.requestPointerLock();
+});
+
+window.addEventListener('resize', () => {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+});
+
+// Touch controls for joysticks
+function handleJoystick(joystickElement, stickElement, joystickData, event) {
+  const rect = joystickElement.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+  
+  const touch = event.touches[0];
+  const deltaX = touch.clientX - centerX;
+  const deltaY = touch.clientY - centerY;
+  
+  const distance = Math.min(Math.sqrt(deltaX * deltaX + deltaY * deltaY), 45);
+  const angle = Math.atan2(deltaY, deltaX);
+  
+  joystickData.x = Math.cos(angle) * distance;
+  joystickData.y = Math.sin(angle) * distance;
+  joystickData.active = true;
+  
+  stickElement.style.transform = `translate(calc(-50% + ${joystickData.x}px), calc(-50% + ${joystickData.y}px))`;
+}
+
+function resetJoystick(stickElement, joystickData) {
+  joystickData.x = 0;
+  joystickData.y = 0;
+  joystickData.active = false;
+  joystickData.touchId = null;
+  stickElement.style.transform = 'translate(-50%, -50%)';
+}
+
+// Left joystick
+const leftJoystick = document.getElementById('leftJoystick');
+const leftStick = document.getElementById('leftStick');
+
+leftJoystick.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  joysticks.left.touchId = e.touches[0].identifier;
+});
+
+leftJoystick.addEventListener('touchmove', (e) => {
+  e.preventDefault();
+  if (joysticks.left.touchId !== null) {
+    handleJoystick(leftJoystick, leftStick, joysticks.left, e);
+  }
+});
+
+leftJoystick.addEventListener('touchend', (e) => {
+  e.preventDefault();
+  resetJoystick(leftStick, joysticks.left);
+});
+
+// Right joystick
+const rightJoystick = document.getElementById('rightJoystick');
+const rightStick = document.getElementById('rightStick');
+
+rightJoystick.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  joysticks.right.touchId = e.touches[0].identifier;
+});
+
+rightJoystick.addEventListener('touchmove', (e) => {
+  e.preventDefault();
+  if (joysticks.right.touchId !== null) {
+    handleJoystick(rightJoystick, rightStick, joysticks.right, e);
+  }
+});
+
+rightJoystick.addEventListener('touchend', (e) => {
+  e.preventDefault();
+  resetJoystick(rightStick, joysticks.right);
+});
+
+// Jump button
+const jumpButton = document.getElementById('jumpButton');
+jumpButton.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  if (!game.isJumping) {
+    game.isJumping = true;
+    game.playerZ = 5;
+  }
+});
+
+jumpButton.addEventListener('click', (e) => {
+  e.preventDefault();
+  if (!game.isJumping) {
+    game.isJumping = true;
+    game.playerZ = 5;
+  }
+});
+
+// Game logic
+function update() {
+  if (game.caught) return;
+  
+  const currentMap = maps[game.currentMap];
+  
+  // Arm physics (simulated movement)
+  // Keyboard controls
+  let isMoving = false;
+  if (keys['w']) { game.leftArmY -= 3; isMoving = true; }
+  if (keys['s']) { game.leftArmY += 3; isMoving = true; }
+  if (keys['a']) { game.leftArmX -= 3; isMoving = true; }
+  if (keys['d']) { game.leftArmX += 3; isMoving = true; }
+  
+  // Joystick controls (touch)
+  if (joysticks.left.active) {
+    game.leftArmX += joysticks.left.x * 0.5;
+    game.leftArmY += joysticks.left.y * 0.5;
+    isMoving = true;
+  }
+  
+  if (joysticks.right.active) {
+    game.rightArmX += joysticks.right.x * 0.5;
+    game.rightArmY += joysticks.right.y * 0.5;
+    isMoving = true;
+  }
+  
+  // Movement based on arm swinging (combine both hands)
+  const totalArmX = game.leftArmX + game.rightArmX;
+  const totalArmY = game.leftArmY + game.rightArmY;
+  const armMomentum = Math.sqrt(totalArmX ** 2 + totalArmY ** 2) * 0.015;
+  
+  // Move in the direction of arm momentum
+  const armAngle = Math.atan2(totalArmY, totalArmX);
+  const moveX = Math.cos(armAngle) * armMomentum;
+  const moveY = Math.sin(armAngle) * armMomentum;
+  
+  // Check if player actually moved position
+  if (Math.abs(moveX) > 0.1 || Math.abs(moveY) > 0.1) {
+    isMoving = true;
+  }
+  
+  // Standing still mechanic - CREEPY TIMER
+  if (!currentMap.safe) {
+    if (isMoving || game.isJumping) {
+      game.lastMoveTime = Date.now();
+      game.standingStillTimer = 10;
+      game.stalkerActive = false;
+      game.stalkerProgress = 0;
+    } else {
+      const timeSinceMove = (Date.now() - game.lastMoveTime) / 1000;
+      game.standingStillTimer = Math.max(0, 10 - timeSinceMove);
+      
+      if (game.standingStillTimer === 0 && !game.stalkerActive) {
+        game.stalkerActive = true;
+        game.stalkerProgress = 0;
+        playScream();
+      }
+      
+      if (game.stalkerActive) {
+        game.stalkerProgress += 0.02;
+        if (game.stalkerProgress >= 1) {
+          triggerJumpscare();
+        }
+      }
+    }
+  }
+  
+  // Apply friction
+  game.leftArmX *= 0.9;
+  game.leftArmY *= 0.9;
+  game.rightArmX *= 0.9;
+  game.rightArmY *= 0.9;
+  
+  // Jump physics
+  if (game.isJumping) {
+    game.playerZ -= 0.3;
+    if (game.playerZ <= 0) {
+      game.playerZ = 0;
+      game.isJumping = false;
+    }
+  }
+  
+  // Try to move
+  const newX = game.playerX + moveX;
+  const newY = game.playerY + moveY;
+  
+  // Collision detection
+  let canMove = true;
+  for (const wall of currentMap.walls) {
+    if (newX > wall.x && newX < wall.x + wall.width &&
+        newY > wall.y && newY < wall.y + wall.height) {
+      canMove = false;
+      break;
+    }
+  }
+  
+  if (canMove) {
+    game.playerX = newX;
+    game.playerY = newY;
+  }
+  
+  // Keep player in bounds
+  game.playerX = Math.max(20, Math.min(canvas.width - 20, game.playerX));
+  game.playerY = Math.max(20, Math.min(canvas.height - 20, game.playerY));
+  
+  // Check safe zone
+  game.inSafeZone = currentMap.safe;
+  document.getElementById('safeZone').style.display = game.inSafeZone ? 'block' : 'none';
+  document.getElementById('location').textContent = currentMap.name + (game.inSafeZone ? ' - SAFE ZONE' : '');
+  
+  // Portal interaction
+  for (const portal of currentMap.portals) {
+    const dist = Math.sqrt((game.playerX - portal.x) ** 2 + (game.playerY - portal.y) ** 2);
+    if (dist < portal.radius) {
+      changeMap(portal.target);
+      break;
+    }
+  }
+  
+  // Update entities
+  let anyChasing = false;
+  for (const entity of currentMap.entities) {
+    const dx = game.playerX - entity.x;
+    const dy = game.playerY - entity.y;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    
+    if (distance < entity.detectionRange) {
+      if (entity.state === 'idle') {
+        entity.state = 'chasing';
+        playScream();
+      }
+      anyChasing = true;
+      
+      // Chase player
+      const angle = Math.atan2(dy, dx);
+      entity.x += Math.cos(angle) * entity.chaseSpeed;
+      entity.y += Math.sin(angle) * entity.chaseSpeed;
+      
+      // Catch player
+      if (distance < 30) {
+        triggerJumpscare();
+      }
+    } else if (distance > entity.detectionRange + 100) {
+      entity.state = 'idle';
+    }
+  }
+  
+  document.getElementById('warning').style.display = anyChasing ? 'block' : 'none';
+  
+  // Update standing still timer display
+  const timerDisplay = document.getElementById('standingTimer');
+  const timerValue = document.getElementById('timerValue');
+  if (!currentMap.safe && game.standingStillTimer < 10) {
+    timerDisplay.style.display = 'block';
+    timerValue.textContent = Math.ceil(game.standingStillTimer);
+    if (game.stalkerActive) {
+      timerDisplay.innerHTML = '<span style="font-size: 48px; animation: pulse 0.3s infinite;">IT\'S HERE!!!</span>';
+    }
+  } else {
+    timerDisplay.style.display = 'none';
+  }
+}
+
+function changeMap(mapName) {
+  game.currentMap = mapName;
+  game.playerX = 400;
+  game.playerY = 300;
+  
+  if (maps[mapName].safe) {
+    if (ambientSound) {
+      clearInterval(ambientSound);
+      ambientSound = null;
+    }
+  } else {
+    playCreepyAmbient();
+  }
+}
+
+function triggerJumpscare() {
+  game.caught = true;
+  playJumpscareSound();
+  
+  // Draw terrifying jumpscare - twisted gorilla monster
+  jumpscareCtx.fillStyle = '#000';
+  jumpscareCtx.fillRect(0, 0, jumpscareCanvas.width, jumpscareCanvas.height);
+  
+  const centerX = canvas.width / 2;
+  const centerY = canvas.height / 2;
+  
+  // Pulsing red background
+  const bgGradient = jumpscareCtx.createRadialGradient(centerX, centerY, 0, centerX, centerY, 400);
+  bgGradient.addColorStop(0, 'rgba(100, 0, 0, 0.8)');
+  bgGradient.addColorStop(1, 'rgba(0, 0, 0, 1)');
+  jumpscareCtx.fillStyle = bgGradient;
+  jumpscareCtx.fillRect(0, 0, jumpscareCanvas.width, jumpscareCanvas.height);
+  
+  // Massive distorted gorilla head
+  jumpscareCtx.fillStyle = '#0a0a0a';
+  jumpscareCtx.beginPath();
+  jumpscareCtx.ellipse(centerX, centerY, 280, 320, 0, 0, Math.PI * 2);
+  jumpscareCtx.fill();
+  
+  // Twisted face details (corrupted gorilla)
+  jumpscareCtx.fillStyle = '#1a0000';
+  jumpscareCtx.beginPath();
+  jumpscareCtx.ellipse(centerX, centerY + 50, 200, 180, 0, 0, Math.PI * 2);
+  jumpscareCtx.fill();
+  
+  // GIANT GLOWING RED EYES
+  const eyeGradient1 = jumpscareCtx.createRadialGradient(centerX - 90, centerY - 60, 10, centerX - 90, centerY - 60, 60);
+  eyeGradient1.addColorStop(0, '#ff0000');
+  eyeGradient1.addColorStop(0.4, '#cc0000');
+  eyeGradient1.addColorStop(1, '#330000');
+  jumpscareCtx.fillStyle = eyeGradient1;
+  jumpscareCtx.shadowBlur = 40;
+  jumpscareCtx.shadowColor = '#ff0000';
+  jumpscareCtx.beginPath();
+  jumpscareCtx.arc(centerX - 90, centerY - 60, 50, 0, Math.PI * 2);
+  jumpscareCtx.fill();
+  
+  const eyeGradient2 = jumpscareCtx.createRadialGradient(centerX + 90, centerY - 60, 10, centerX + 90, centerY - 60, 60);
+  eyeGradient2.addColorStop(0, '#ff0000');
+  eyeGradient2.addColorStop(0.4, '#cc0000');
+  eyeGradient2.addColorStop(1, '#330000');
+  jumpscareCtx.fillStyle = eyeGradient2;
+  jumpscareCtx.beginPath();
+  jumpscareCtx.arc(centerX + 90, centerY - 60, 50, 0, Math.PI * 2);
+  jumpscareCtx.fill();
+  jumpscareCtx.shadowBlur = 0;
+  
+  // Pupils (black voids)
+  jumpscareCtx.fillStyle = '#000';
+  jumpscareCtx.beginPath();
+  jumpscareCtx.arc(centerX - 90, centerY - 60, 20, 0, Math.PI * 2);
+  jumpscareCtx.arc(centerX + 90, centerY - 60, 20, 0, Math.PI * 2);
+  jumpscareCtx.fill();
+  
+  // Tiny white eye glints for extra creep factor
+  jumpscareCtx.fillStyle = '#ffffff';
+  jumpscareCtx.beginPath();
+  jumpscareCtx.arc(centerX - 80, centerY - 70, 6, 0, Math.PI * 2);
+  jumpscareCtx.arc(centerX + 100, centerY - 70, 6, 0, Math.PI * 2);
+  jumpscareCtx.fill();
+  
+  // HORRIFYING GAPING MOUTH with sharp teeth
+  jumpscareCtx.fillStyle = '#000';
+  jumpscareCtx.beginPath();
+  jumpscareCtx.arc(centerX, centerY + 100, 90, 0.2, Math.PI - 0.2);
+  jumpscareCtx.fill();
+  
+  // Sharp jagged teeth
+  jumpscareCtx.fillStyle = '#eeeeee';
+  jumpscareCtx.shadowBlur = 5;
+  jumpscareCtx.shadowColor = '#fff';
+  for (let i = 0; i < 16; i++) {
+    const x = centerX - 85 + (170 / 15) * i;
+    const y = centerY + 100 - Math.abs(Math.sin((Math.PI / 15) * i)) * 30;
+    jumpscareCtx.beginPath();
+    jumpscareCtx.moveTo(x, y);
+    jumpscareCtx.lineTo(x + 5, y + 35);
+    jumpscareCtx.lineTo(x - 5, y + 35);
+    jumpscareCtx.fill();
+  }
+  jumpscareCtx.shadowBlur = 0;
+  
+  // Blood dripping from mouth
+  jumpscareCtx.fillStyle = 'rgba(180, 0, 0, 0.9)';
+  for (let i = 0; i < 8; i++) {
+    const x = centerX - 70 + i * 20;
+    const length = 60 + Math.random() * 80;
+    jumpscareCtx.beginPath();
+    jumpscareCtx.moveTo(x, centerY + 135);
+    jumpscareCtx.lineTo(x + 3, centerY + 135 + length);
+    jumpscareCtx.lineTo(x - 3, centerY + 135 + length);
+    jumpscareCtx.closePath();
+    jumpscareCtx.fill();
+    
+    // Blood drip at end
+    jumpscareCtx.beginPath();
+    jumpscareCtx.arc(x, centerY + 135 + length, 5, 0, Math.PI * 2);
+    jumpscareCtx.fill();
+  }
+  
+  // Cracks/scars on face
+  jumpscareCtx.strokeStyle = '#660000';
+  jumpscareCtx.lineWidth = 3;
+  jumpscareCtx.beginPath();
+  jumpscareCtx.moveTo(centerX - 120, centerY - 100);
+  jumpscareCtx.lineTo(centerX - 60, centerY - 20);
+  jumpscareCtx.moveTo(centerX + 120, centerY - 80);
+  jumpscareCtx.lineTo(centerX + 70, centerY + 10);
+  jumpscareCtx.stroke();
+  
+  // Pulsing red glow around entire face
+  jumpscareCtx.shadowBlur = 60;
+  jumpscareCtx.shadowColor = '#ff0000';
+  jumpscareCtx.strokeStyle = 'rgba(255, 0, 0, 0.8)';
+  jumpscareCtx.lineWidth = 8;
+  jumpscareCtx.beginPath();
+  jumpscareCtx.ellipse(centerX, centerY, 280, 320, 0, 0, Math.PI * 2);
+  jumpscareCtx.stroke();
+  jumpscareCtx.shadowBlur = 0;
+  jumpscareCtx.stroke();
+  jumpscareCtx.shadowBlur = 0;
+  
+  document.getElementById('jumpscare').style.display = 'block';
+  document.getElementById('gameOver').style.display = 'block';
+  
+  let countdown = 3;
+  const countInterval = setInterval(() => {
+    countdown--;
+    document.getElementById('countdown').textContent = countdown;
+    
+    if (countdown === 0) {
+      clearInterval(countInterval);
+      document.getElementById('gameOver').innerHTML = '<h1 style="font-size: 96px;">GAME OVER</h1>';
+      setTimeout(() => {
+        // Simulate crash by reloading
+        location.reload();
+      }, 1000);
+    }
+  }, 1000);
+}
+
+function render() {
+  const currentMap = maps[game.currentMap];
+  
+  // Clear screen with themed colors
+  let bgColor = '#000';
+  if (currentMap.safe) bgColor = '#1a1a1a';
+  else if (game.currentMap === 'volcano') bgColor = '#331100';
+  else if (game.currentMap === 'frozen') bgColor = '#001133';
+  else if (game.currentMap === 'asylum') bgColor = '#110011';
+  else if (game.currentMap === 'ritual') bgColor = '#220000';
+  
+  ctx.fillStyle = bgColor;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  
+  // Camera offset - center on player
+  const cameraX = canvas.width / 2 - game.playerX;
+  const cameraY = canvas.height / 2 - game.playerY;
+  
+  ctx.save();
+  ctx.translate(cameraX, cameraY);
+  
+  // Draw blood splatters
+  for (const blood of currentMap.bloodSplatters) {
+    for (let i = 0; i < blood.splats; i++) {
+      const angle = (Math.PI * 2 / blood.splats) * i;
+      const distance = Math.random() * blood.size;
+      const x = blood.x + Math.cos(angle) * distance;
+      const y = blood.y + Math.sin(angle) * distance;
+      const size = Math.random() * 8 + 4;
+      
+      ctx.fillStyle = `rgba(${100 + Math.random() * 50}, ${0}, ${0}, ${0.3 + Math.random() * 0.3})`;
+      ctx.beginPath();
+      ctx.arc(x, y, size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    
+    // Main blood pool
+    const gradient = ctx.createRadialGradient(blood.x, blood.y, 0, blood.x, blood.y, blood.size);
+    gradient.addColorStop(0, 'rgba(120, 0, 0, 0.5)');
+    gradient.addColorStop(1, 'rgba(80, 0, 0, 0)');
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.arc(blood.x, blood.y, blood.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  
+  // Draw lava zones (volcano level)
+  if (currentMap.lavaZones) {
+    for (const lava of currentMap.lavaZones) {
+      const pulse = Math.sin(Date.now() / 400) * 0.3 + 0.7;
+      const gradient = ctx.createRadialGradient(
+        lava.x + lava.width/2, lava.y + lava.height/2, 0,
+        lava.x + lava.width/2, lava.y + lava.height/2, lava.width
+      );
+      gradient.addColorStop(0, `rgba(255, 150, 0, ${0.8 * pulse})`);
+      gradient.addColorStop(0.5, `rgba(255, 80, 0, ${0.6 * pulse})`);
+      gradient.addColorStop(1, `rgba(180, 0, 0, ${0.4 * pulse})`);
+      ctx.fillStyle = gradient;
+      ctx.shadowBlur = 20;
+      ctx.shadowColor = '#ff6600';
+      ctx.fillRect(lava.x, lava.y, lava.width, lava.height);
+      ctx.shadowBlur = 0;
+    }
+  }
+  
+  // Draw ice patches (frozen wasteland)
+  if (currentMap.icePatches) {
+    for (const ice of currentMap.icePatches) {
+      const gradient = ctx.createRadialGradient(
+        ice.x + ice.width/2, ice.y + ice.height/2, 0,
+        ice.x + ice.width/2, ice.y + ice.height/2, ice.width
+      );
+      gradient.addColorStop(0, 'rgba(180, 220, 255, 0.4)');
+      gradient.addColorStop(0.5, 'rgba(120, 180, 255, 0.3)');
+      gradient.addColorStop(1, 'rgba(80, 140, 255, 0.2)');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(ice.x, ice.y, ice.width, ice.height);
+      
+      // Ice crystals
+      ctx.strokeStyle = 'rgba(200, 230, 255, 0.6)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 3; i++) {
+        const cx = ice.x + Math.random() * ice.width;
+        const cy = ice.y + Math.random() * ice.height;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 5);
+        ctx.lineTo(cx, cy + 5);
+        ctx.moveTo(cx - 5, cy);
+        ctx.lineTo(cx + 5, cy);
+        ctx.stroke();
+      }
+    }
+  }
+  
+  // Draw walls (top-down debug view)
+  ctx.fillStyle = '#444';
+  for (const wall of currentMap.walls) {
+    ctx.fillRect(wall.x, wall.y, wall.width, wall.height);
+  }
+  
+  // Draw portals
+  for (const portal of currentMap.portals) {
+    ctx.fillStyle = portal.color;
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = portal.color;
+    ctx.beginPath();
+    ctx.arc(portal.x, portal.y, portal.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+  
+  // Draw entities (scary gorillas)
+  for (const entity of currentMap.entities) {
+    const isChasing = entity.state === 'chasing';
+    const pulse = Math.sin(Date.now() / 200) * 0.3 + 1;
+    const hasLongArms = entity.longArms === true;
+    
+    // Shadow/glow effect
+    if (isChasing) {
+      const glowGradient = ctx.createRadialGradient(entity.x, entity.y, 0, entity.x, entity.y, 50);
+      glowGradient.addColorStop(0, 'rgba(255, 0, 0, 0.5)');
+      glowGradient.addColorStop(1, 'rgba(255, 0, 0, 0)');
+      ctx.fillStyle = glowGradient;
+      ctx.beginPath();
+      ctx.arc(entity.x, entity.y, 50 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    
+    // Twisted gorilla body (dark/corrupted)
+    ctx.fillStyle = isChasing ? '#1a0000' : '#2a2a2a';
+    ctx.beginPath();
+    ctx.ellipse(entity.x, entity.y, 20, 25, 0, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Creepy long arms - MUCH LONGER if hasLongArms
+    const armLength = hasLongArms ? 60 : 35;
+    const armThickness = hasLongArms ? 9 : 7;
+    ctx.strokeStyle = isChasing ? '#3a0000' : '#1a1a1a';
+    ctx.lineWidth = armThickness;
+    ctx.lineCap = 'round';
+    const armSwing = Math.sin(Date.now() / 300 + entity.x) * 15;
+    ctx.beginPath();
+    ctx.moveTo(entity.x - 15, entity.y);
+    ctx.lineTo(entity.x - armLength, entity.y + 20 + armSwing);
+    ctx.moveTo(entity.x + 15, entity.y);
+    ctx.lineTo(entity.x + armLength, entity.y + 20 - armSwing);
+    ctx.stroke();
+    
+    // Extra creepy joints for long arms
+    if (hasLongArms) {
+      ctx.fillStyle = isChasing ? '#5a0000' : '#3a3a3a';
+      ctx.beginPath();
+      ctx.arc(entity.x - armLength, entity.y + 20 + armSwing, 5, 0, Math.PI * 2);
+      ctx.arc(entity.x + armLength, entity.y + 20 - armSwing, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    
+    // Distorted head
+    ctx.fillStyle = isChasing ? '#2a0000' : '#3a3a3a';
+    ctx.beginPath();
+    ctx.ellipse(entity.x, entity.y - 18, 13, 15, 0, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Glowing nightmare eyes
+    const eyeColor = isChasing ? '#ff0000' : '#ff6600';
+    ctx.fillStyle = eyeColor;
+    ctx.shadowBlur = isChasing ? 20 : 10;
+    ctx.shadowColor = eyeColor;
+    ctx.beginPath();
+    ctx.arc(entity.x - 6, entity.y - 20, isChasing ? 6 : 5, 0, Math.PI * 2);
+    ctx.arc(entity.x + 6, entity.y - 20, isChasing ? 6 : 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    
+    // Sharp teeth/gaping mouth when chasing
+    if (isChasing) {
+      ctx.fillStyle = '#000';
+      ctx.beginPath();
+      ctx.arc(entity.x, entity.y - 12, 6, 0, Math.PI);
+      ctx.fill();
+      
+      // Teeth
+      ctx.fillStyle = '#ffffff';
+      for (let i = 0; i < 5; i++) {
+        ctx.fillRect(entity.x - 5 + i * 2.5, entity.y - 12, 1.5, 4);
+      }
+    }
+  }
+  
+  // Draw stalker entity (appears when standing still)
+  if (game.stalkerActive && !currentMap.safe) {
+    const stalkerX = game.playerX + Math.cos(game.angle + Math.PI) * (200 - game.stalkerProgress * 180);
+    const stalkerY = game.playerY + Math.sin(game.angle + Math.PI) * (200 - game.stalkerProgress * 180);
+    const opacity = game.stalkerProgress;
+    
+    // Extremely long creeping arms reaching toward player
+    ctx.strokeStyle = `rgba(50, 0, 0, ${opacity})`;
+    ctx.lineWidth = 12;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(stalkerX - 20, stalkerY);
+    ctx.lineTo(game.playerX - 15, game.playerY);
+    ctx.moveTo(stalkerX + 20, stalkerY);
+    ctx.lineTo(game.playerX + 15, game.playerY);
+    ctx.stroke();
+    
+    // Creepy hands reaching
+    ctx.fillStyle = `rgba(80, 0, 0, ${opacity})`;
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = '#ff0000';
+    ctx.beginPath();
+    ctx.arc(game.playerX - 15, game.playerY, 10, 0, Math.PI * 2);
+    ctx.arc(game.playerX + 15, game.playerY, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    
+    // Shadowy body in distance
+    ctx.fillStyle = `rgba(20, 0, 0, ${opacity * 0.8})`;
+    ctx.beginPath();
+    ctx.ellipse(stalkerX, stalkerY, 25, 30, 0, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Glowing red eyes staring
+    ctx.fillStyle = `rgba(255, 0, 0, ${opacity})`;
+    ctx.shadowBlur = 30;
+    ctx.shadowColor = '#ff0000';
+    ctx.beginPath();
+    ctx.arc(stalkerX - 8, stalkerY - 15, 7, 0, Math.PI * 2);
+    ctx.arc(stalkerX + 8, stalkerY - 15, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+  
+  // Draw player (gorilla with helmet) - always centered on screen now
+  const playerScreenX = canvas.width / 2;
+  const playerScreenY = canvas.height / 2;
+  
+  // Gorilla body (blue)
+  ctx.fillStyle = '#2a4d8f';
+  ctx.beginPath();
+  ctx.ellipse(game.playerX, game.playerY, 18, 22, 0, 0, Math.PI * 2);
+  ctx.fill();
+  
+  // Arms
+  ctx.strokeStyle = '#2a4d8f';
+  ctx.lineWidth = 8;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(game.playerX - 12, game.playerY - 5);
+  ctx.lineTo(game.playerX - 25, game.playerY + 15);
+  ctx.moveTo(game.playerX + 12, game.playerY - 5);
+  ctx.lineTo(game.playerX + 25, game.playerY + 15);
+  ctx.stroke();
+  
+  // Chest/belly (gray)
+  ctx.fillStyle = '#b0b0b0';
+  ctx.beginPath();
+  ctx.ellipse(game.playerX, game.playerY + 5, 10, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+  
+  // Head
+  ctx.fillStyle = '#8a8a8a';
+  ctx.beginPath();
+  ctx.arc(game.playerX, game.playerY - 15, 12, 0, Math.PI * 2);
+  ctx.fill();
+  
+  // Helmet (dark blue)
+  ctx.fillStyle = '#1a2d5f';
+  ctx.beginPath();
+  ctx.arc(game.playerX, game.playerY - 15, 14, Math.PI, 0);
+  ctx.fill();
+  
+  // Helmet visor/goggles
+  ctx.fillStyle = '#333';
+  ctx.beginPath();
+  ctx.ellipse(game.playerX - 5, game.playerY - 15, 4, 5, 0, 0, Math.PI * 2);
+  ctx.ellipse(game.playerX + 5, game.playerY - 15, 4, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  
+  // Helmet light (glowing yellow)
+  ctx.fillStyle = '#ffff00';
+  ctx.shadowBlur = 15;
+  ctx.shadowColor = '#ffff00';
+  ctx.beginPath();
+  ctx.arc(game.playerX, game.playerY - 22, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  
+  // Direction indicator
+  ctx.strokeStyle = '#00ff00';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(game.playerX, game.playerY);
+  ctx.lineTo(
+    game.playerX + Math.cos(game.angle) * 30,
+    game.playerY + Math.sin(game.angle) * 30
+  );
+  ctx.stroke();
+  
+  ctx.restore();
+  
+  // Credits screen special rendering
+  if (game.currentMap === 'credits') {
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    // Title
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 48px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('GORILLA HORROR GAME', canvas.width / 2, 120);
+    
+    // Profile picture (Kris's avatar from uploaded image)
+    const profileSize = 120;
+    const profileX = canvas.width / 2 - profileSize / 2;
+    const profileY = 180;
+    
+    // Draw stylized profile based on uploaded image
+    // Head (tan/peach color)
+    ctx.fillStyle = '#d4a896';
+    ctx.beginPath();
+    ctx.arc(canvas.width / 2, profileY + 60, 60, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Orange tiger/cat on head
+    ctx.fillStyle = '#ff8800';
+    ctx.beginPath();
+    ctx.ellipse(canvas.width / 2, profileY + 20, 40, 25, 0, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Black stripes
+    ctx.fillStyle = '#000';
+    for (let i = 0; i < 3; i++) {
+      ctx.fillRect(canvas.width / 2 - 30 + i * 15, profileY + 10, 8, 20);
+    }
+    
+    // Goggles/sunglasses (big black circles)
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.arc(canvas.width / 2 - 25, profileY + 55, 18, 0, Math.PI * 2);
+    ctx.arc(canvas.width / 2 + 25, profileY + 55, 18, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Red marks on face
+    ctx.fillStyle = '#ff0000';
+    ctx.fillRect(canvas.width / 2 - 15, profileY + 75, 8, 3);
+    ctx.fillRect(canvas.width / 2, profileY + 75, 8, 3);
+    ctx.fillRect(canvas.width / 2 + 15, profileY + 75, 8, 3);
+    
+    // Green hoodie/body
+    ctx.fillStyle = '#2d7a4f';
+    ctx.beginPath();
+    ctx.ellipse(canvas.width / 2, profileY + 120, 50, 40, 0, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Credits text
+    ctx.fillStyle = '#ffff00';
+    ctx.font = 'bold 32px Arial';
+    ctx.fillText('MAKER: KRIS', canvas.width / 2, profileY + 200);
+    
+    ctx.fillStyle = '#00ff00';
+    ctx.fillText('CODER: CLAUDE', canvas.width / 2, profileY + 250);
+    
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '24px Arial';
+    ctx.fillText('Thanks for playing!', canvas.width / 2, profileY + 310);
+    
+    ctx.font = '18px Arial';
+    ctx.fillStyle = '#888';
+    ctx.fillText('Enter the green portal to return to Stump', canvas.width / 2, profileY + 350);
+    
+    ctx.textAlign = 'left';
+    return; // Skip normal rendering
+  }
+  
+  // Helmet light effect (flashlight cone) - drawn in screen space
+  if (game.helmetLight) {
+    const gradient = ctx.createRadialGradient(
+      canvas.width / 2 + Math.cos(game.angle) * 100,
+      canvas.height / 2 + Math.sin(game.angle) * 100,
+      0,
+      canvas.width / 2 + Math.cos(game.angle) * 100,
+      canvas.height / 2 + Math.sin(game.angle) * 100,
+      200
+    );
+    gradient.addColorStop(0, 'rgba(255, 255, 200, 0.3)');
+    gradient.addColorStop(1, 'rgba(255, 255, 200, 0)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  
+  // Darkness overlay
+  if (!currentMap.safe) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+}
+
+function gameLoop() {
+  update();
+  render();
+  requestAnimationFrame(gameLoop);
+}
+
+// Start game
+setTimeout(() => {
+  playCreepyAmbient();
+  gameLoop();
+}, 100);
+</script>
+</body>
+</html>
